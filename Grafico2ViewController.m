@@ -24,7 +24,6 @@
 #define NAVIGATION_BAR  44.0f
 #define TAB_BAR         49.0f
 #define ALTURA_LABEL    10.0f
-#define IS_WIDESCREEN ( fabs( ( double )[ [ UIScreen mainScreen ] bounds ].size.height - ( double )568 ) < DBL_EPSILON )
 //#define IS_IPHONE ( [ [ [ UIDevice currentDevice ] model ] isEqualToString: @"iPhone" ] )
 //Para cuando además de detectar que tiene la pantalla de tamaño 4 pulgadas, queremos distinguir el nuevo iPhone (iPhone 5) del nuevo iPod touch.
 
@@ -77,11 +76,6 @@
     _grafico.autoresizingMask = UIViewAutoresizingFlexibleHeight | UIViewAutoresizingFlexibleWidth;
     
     [self.view addSubview:_grafico];
-    
-}
-
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
-    return (interfaceOrientation == UIInterfaceOrientationPortrait);
     
 }
 

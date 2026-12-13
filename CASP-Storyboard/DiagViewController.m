@@ -43,10 +43,6 @@
     
 }
 
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
-    return (interfaceOrientation == UIInterfaceOrientationPortrait);
-}
-
 #pragma mark - Save Context
 - (void)saveContext {
     NSError *error = nil;
@@ -195,8 +191,9 @@
             espeTextField.text = nil;
         }
         
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"ValorNoValido", nil) message:NSLocalizedString(@"SenEspValidValues", nil) delegate:self cancelButtonTitle:NSLocalizedString(@"De acuerdo", nil) otherButtonTitles:nil];
-        [alert show];
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"ValorNoValido", nil) message:NSLocalizedString(@"SenEspValidValues", nil) preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"De acuerdo", nil) style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
     }
     
     //CALCULA CUANDO SE HAN RELLENADO S Y E (con valores válidos)

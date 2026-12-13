@@ -16,10 +16,9 @@
 
 @implementation NNTViewController
 
-#define IS_WIDESCREEN ( fabs( ( double )[ [ UIScreen mainScreen ] bounds ].size.height - ( double )568 ) < DBL_EPSILON )
 
 @synthesize absOraw, tituloHeader;
-@synthesize interprVsGrafico, actionSheet, nntLabel, riesgoExpLabel, reducRiesgoAbsLabel, riesgoRelativoLabel, riesgoControlLabel, riesgoRelativo95Label, reducRiesgoAbs95, reducRiesgorelativo, footerBoton, picker, periodosArray, tiemposArray;
+@synthesize interprVsGrafico, nntLabel, riesgoExpLabel, reducRiesgoAbsLabel, riesgoRelativoLabel, riesgoControlLabel, riesgoRelativo95Label, reducRiesgoAbs95, reducRiesgorelativo, footerBoton, picker, periodosArray, tiemposArray;
 @synthesize rAbsCon, rAbsExp, controlNo, controlSi, expNo, expSi, nntString, dicResultados, comentarioNumero;
 @synthesize lectCrit, context;
 
@@ -44,11 +43,6 @@
     
     dicResultados = [[NSMutableDictionary alloc] initWithCapacity:1];
 
-}
-
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
-{
-    return (interfaceOrientation == UIInterfaceOrientationPortrait);
 }
 
 #pragma mark - Table view data source
@@ -230,8 +224,9 @@
             rAbsCon.text = nil;
         }
         
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"ValorNoValido", nil) message:NSLocalizedString(@"ValorValido", nil) delegate:self cancelButtonTitle:NSLocalizedString(@"De acuerdo", nil)  otherButtonTitles:nil];
-        [alert show];
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"ValorNoValido", nil) message:NSLocalizedString(@"ValorValido", nil) preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"De acuerdo", nil) style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
     }
 
     BOOL activaBoton = NO;

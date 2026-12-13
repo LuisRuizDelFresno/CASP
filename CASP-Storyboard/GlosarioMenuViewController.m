@@ -149,11 +149,6 @@
 
 }
 
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
-    // Return YES for supported orientations
-    return YES;
-}
-
 /*
  #pragma mark -
  #pragma mark Relacionado con la vista Flip

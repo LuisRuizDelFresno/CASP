@@ -10,7 +10,7 @@
 #import "LectCrit.h"
 #import <MessageUI/MessageUI.h>
 
-@interface LectCritViewController : UITableViewController <UITextViewDelegate, UIActionSheetDelegate, UIAlertViewDelegate, MFMailComposeViewControllerDelegate, UIDocumentInteractionControllerDelegate> {
+@interface LectCritViewController : UITableViewController <UITextViewDelegate, MFMailComposeViewControllerDelegate, UIDocumentInteractionControllerDelegate> {
 
     NSManagedObjectContext      *context;
     LectCrit *lecturaCritica;
@@ -32,7 +32,6 @@
     
     NSArray         *plantillasMenuArray;
     
-    UIActionSheet   *actionSheetFecha;
     UIDatePicker    *fechaPicker;
 
     UIBarButtonItem *botonCancelar;
@@ -60,7 +59,6 @@
 @property (nonatomic, strong)           UITableViewCell         *celdaActiva;
 @property (nonatomic, strong)           NSMutableArray          *alturasArray;
 @property (nonatomic, strong)           NSArray                 *plantillasMenuArray;
-@property (nonatomic, strong)           UIActionSheet           *actionSheetFecha;
 @property (nonatomic, strong)           UIDatePicker            *fechaPicker;
 @property (nonatomic, strong)           UIBarButtonItem         *botonCancelar;
 @property (nonatomic, strong)           UIButton                *pubMedBoton;

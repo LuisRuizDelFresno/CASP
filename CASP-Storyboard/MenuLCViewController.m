@@ -35,7 +35,7 @@
     UIImage *infoIcon = [UIImage imageNamed:@"info"];
     
     UIBarButtonItem *infoButton = [[UIBarButtonItem alloc] initWithImage:infoIcon
-                                                                     style:UIBarButtonItemStyleBordered
+                                                                     style:UIBarButtonItemStylePlain
                                                                     target:self
                                                                   action:@selector(info:)];
     self.navigationItem.leftBarButtonItem = infoButton;

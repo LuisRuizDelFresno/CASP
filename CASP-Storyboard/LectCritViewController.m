@@ -51,21 +51,15 @@
 
 @implementation LectCritViewController
 
-@synthesize lecturaCritica, lecturaDuplicada, context, barraTeclado, miSegmentedControl, celdaActiva, alturasArray, textView100, textView101, textView102, plantillasMenuArray, indexNuevo, actionSheetFecha, fechaPicker, botonCancelar, pubMedBoton, indicadorActividad, documentController;
+@synthesize lecturaCritica, lecturaDuplicada, context, barraTeclado, miSegmentedControl, celdaActiva, alturasArray, textView100, textView101, textView102, plantillasMenuArray, indexNuevo, fechaPicker, botonCancelar, pubMedBoton, indicadorActividad, documentController;
 
-#define IS_WIDESCREEN               (fabs((double)[[UIScreen mainScreen] bounds].size.height - (double)568) < DBL_EPSILON)
 #define CELL_MARGIN                 2.0f
 #define MargenInternoTextView       8.0f
 #define CELL_WIDTH_Grouped          295.0f
 #define CELL_WIDTH_Grouped_Value2   215.0f
 #define FONT_SIZE                   [UIFont boldSystemFontOfSize:17.0f]
 #define VERDE_TEXTO                 [UIColor colorWithRed: 27.0/255.0 green: 100.0/255.0 blue: 23.0/255.0 alpha: 0.8]
-#define kAlertViewBorrarLect        3
-#define kAlertViewPubMed            5
-#define kAlertViewSMS               6
 #define kEscribeTag                 4
-#define kActionSheetParaInicializarRespuestas 1
-#define kActionSheetParaAcciones    2
 
 #pragma mark - Inicialización y Memory Management
 
@@ -745,12 +739,7 @@
     else if (indexPath.section == 3) {
         NSLog(@"Que traes en Revisor mail %@", lecturaCritica.relacionRevisor.revisorEmail); //"No especificado"  "Not specified"
         if ([lecturaCritica.relacionRevisor.revisorEmail isEqualToString:NSLocalizedString(@"No especificado", nil)]) {
-            UIAlertView *unaAlertView = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"Revisor por Defecto", nil)
-                                                                   message:NSLocalizedString(@"Si quiere modificar sus datos, puede hacerlo en Ajustes", nil)
-                                                                  delegate:self
-                                                         cancelButtonTitle:NSLocalizedString(@"De acuerdo", nil)
-                                                         otherButtonTitles:nil, nil];
-            [unaAlertView show];
+            [self avisoRevisorPorDefecto];
             
         } else {
             if ((indexPath.row == 1) && (lecturaCritica.relacionRevisor.revisorEmail)) {
@@ -761,12 +750,7 @@
                 [self presentViewController:mensajeMail animated:YES completion:nil];
                 
             } else {
-                UIAlertView *unaAlertView = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"Revisor por Defecto", nil)
-                                                                       message:NSLocalizedString(@"Si quiere modificar sus datos, puede hacerlo en Ajustes", nil)
-                                                                      delegate:self
-                                                             cancelButtonTitle:NSLocalizedString(@"De acuerdo", nil)
-                                                             otherButtonTitles:nil, nil];
-                [unaAlertView show];
+                [self avisoRevisorPorDefecto];
 
             }
         }
@@ -855,27 +839,37 @@
     }
 }
 
+- (void)avisoRevisorPorDefecto {
+    UIAlertController *alerta = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Revisor por Defecto", nil)
+                                                                    message:NSLocalizedString(@"Si quiere modificar sus datos, puede hacerlo en Ajustes", nil)
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [alerta addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"De acuerdo", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alerta animated:YES completion:nil];
+}
+
 -(void)actionSheetParaInicializarRespuestas {
     //Hace los mismo que la pulsa en mod edición: inicia el proceso de escoger un plantilla y rellenarla
-    //Configurar la ActionSheet usando un array para los botones (para faciliatr la abstracción, localización)
-    UIActionSheet *myActionSheet;
-    myActionSheet = [[UIActionSheet alloc]initWithTitle:NSLocalizedString(@"Creando una L Crítica Nueva", nil)
-                                               delegate:self
-                                      cancelButtonTitle:nil
-                                 destructiveButtonTitle:nil
-                                      otherButtonTitles:nil];
+    //Menú (UIAlertController, sustituye a UIActionSheet) con un botón por cada plantilla del array (para facilitar la abstracción, localización)
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Creando una L Crítica Nueva", nil)
+                                                                  message:nil
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
     
-    myActionSheet.tag = kActionSheetParaInicializarRespuestas;
-    //Extrae un array de strings para darle nombre a los botones de la actionSheet
-    for (NSDictionary *unDic in plantillasMenuArray) {
-        [myActionSheet addButtonWithTitle:[unDic objectForKey:@"corto"]];
-    }
+    __weak LectCritViewController *weakSelf = self;
+    [plantillasMenuArray enumerateObjectsUsingBlock:^(NSDictionary *unDic, NSUInteger indice, BOOL *stop) {
+        [menu addAction:[UIAlertAction actionWithTitle:[unDic objectForKey:@"corto"]
+                                                 style:UIAlertActionStyleDefault
+                                               handler:^(UIAlertAction *accion) {
+                                                   [weakSelf inicializarRespuestasConPlantillaEnIndice:indice];
+                                               }]];
+    }];
     
-    [myActionSheet addButtonWithTitle:NSLocalizedString(@"Cancelar", nil)];
-    myActionSheet.cancelButtonIndex = plantillasMenuArray.count;
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancelar", nil) style:UIAlertActionStyleCancel handler:nil]];
     
-    myActionSheet.actionSheetStyle = UIActionSheetStyleAutomatic;
-    [myActionSheet showFromTabBar:self.tabBarController.tabBar];
+    //En iPad el menú sale como globo: se ancla a la barra de pestañas, como antes.
+    UIView *anclaje = self.tabBarController.tabBar ?: self.view;
+    menu.popoverPresentationController.sourceView = anclaje;
+    menu.popoverPresentationController.sourceRect = anclaje.bounds;
+    [self presentViewController:menu animated:YES completion:nil];
 
 }
 
@@ -888,18 +882,12 @@
 
 -(IBAction)guardaFecha:(id)sender {
     [self saveContext];
-    [self dismissActionSheetFecha];
     
 }
 
 -(IBAction)cancelaFecha:(id)sender {
     [context refreshObject:lecturaCritica mergeChanges:NO];
-    [self dismissActionSheetFecha];
     
-}
-
--(void)dismissActionSheetFecha {
-    [actionSheetFecha dismissWithClickedButtonIndex:0 animated:YES];
 }
 
 -(void)gestosEnFondoDeTabla:(BOOL)gestosSiNo {
@@ -1163,18 +1151,33 @@
 
 - (void)actionSheetAcciones {
     
-    UIActionSheet *myActionSheet;
-    myActionSheet = [[UIActionSheet alloc] initWithTitle:NSLocalizedString(@"TituloActionSheetAcciones", nil)
-                                                delegate:self
-                                       cancelButtonTitle:NSLocalizedString(@"Cancelar", nil)
-                                  destructiveButtonTitle:nil
-                                       otherButtonTitles:NSLocalizedString(@"Duplicar", nil), NSLocalizedString(@"Enviar por correo", nil), NSLocalizedString(@"Guardar como PDF", nil), NSLocalizedString(@"Borrar esta Lectura", nil), nil];
+    //Menú de acciones (UIAlertController, sustituye a UIActionSheet)
+    UIAlertController *menu = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"TituloActionSheetAcciones", nil)
+                                                                  message:nil
+                                                           preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak LectCritViewController *weakSelf = self;
     
-    myActionSheet.tag = kActionSheetParaAcciones;
-    myActionSheet.destructiveButtonIndex = 3;
-
-    myActionSheet.actionSheetStyle = UIActionSheetStyleAutomatic;
-    [myActionSheet showFromTabBar:self.tabBarController.tabBar];
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Duplicar", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *accion) {
+        [weakSelf duplicarObjeto];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Enviar por correo", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *accion) {
+        LectCritViewController *strongSelf = weakSelf;
+        [strongSelf enviarViaEmailLecturaCritica:strongSelf.lecturaCritica];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Guardar como PDF", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *accion) {
+        LectCritViewController *strongSelf = weakSelf;
+        [strongSelf enviarPdfOtrasApp:strongSelf.lecturaCritica];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Borrar esta Lectura", nil) style:UIAlertActionStyleDestructive handler:^(UIAlertAction *accion) {
+        [weakSelf botonBorrar];
+    }]];
+    [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancelar", nil) style:UIAlertActionStyleCancel handler:nil]];
+    
+    //En iPad el menú sale como globo: se ancla a la barra de pestañas, como antes.
+    UIView *anclaje = self.tabBarController.tabBar ?: self.view;
+    menu.popoverPresentationController.sourceView = anclaje;
+    menu.popoverPresentationController.sourceRect = anclaje.bounds;
+    [self presentViewController:menu animated:YES completion:nil];
     
 }
 
@@ -1302,14 +1305,28 @@
 
 - (void)botonBorrar {
     
-    UIAlertView *alertViewBorrar = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"¿Quiere borrar está lectura?", nil)
-                                                              message:NSLocalizedString(@"Pulsando Sí la borrará de forma definitiva", nil)
-                                                             delegate:self
-                                                    cancelButtonTitle:NSLocalizedString(@"No", nil)
-                                                    otherButtonTitles:NSLocalizedString(@"Sí", nil), nil];
-    alertViewBorrar.tag = kAlertViewBorrarLect;
-    [alertViewBorrar show];
+    UIAlertController *alerta = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"¿Quiere borrar está lectura?", nil)
+                                                                    message:NSLocalizedString(@"Pulsando Sí la borrará de forma definitiva", nil)
+                                                             preferredStyle:UIAlertControllerStyleAlert];
+    [alerta addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"No", nil) style:UIAlertActionStyleCancel handler:^(UIAlertAction *accion) {
+        NSLog(@"Pulsó NO");
+    }]];
+    __weak LectCritViewController *weakSelf = self;
+    [alerta addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Sí", nil) style:UIAlertActionStyleDefault handler:^(UIAlertAction *accion) {
+        [weakSelf borrarLecturaYVolver];
+    }]];
+    [self presentViewController:alerta animated:YES completion:nil];
     
+}
+
+- (void)borrarLecturaYVolver {
+    //Borra el objeto. Consolida ese cambio y pasa al view controller anterior.
+    if (!lecturaCritica)    NSLog(@"No hay Lect Crit");
+    else                    [context deleteObject:lecturaCritica];
+    
+    [self saveContext];
+
+    [self.navigationController popViewControllerAnimated:YES];
 }
 
 #pragma mark  - Importar un PubMed
@@ -1450,12 +1467,12 @@
 
             [self.tableView beginUpdates];
 
-            rowImportacion = FALSE;
+            self->rowImportacion = FALSE;
 
-            lecturaCritica.revista = referenciaFinalString;
-            celdaActiva = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:0]];
-            UITextView *eltextView = (UITextView *)[celdaActiva viewWithTag:101];
-            eltextView.text = lecturaCritica.revista;
+            self->lecturaCritica.revista = referenciaFinalString;
+            self->celdaActiva = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:0]];
+            UITextView *eltextView = (UITextView *)[self->celdaActiva viewWithTag:101];
+            eltextView.text = self->lecturaCritica.revista;
             [self textViewDidChange:eltextView];
 
             [self.tableView reloadRowsAtIndexPaths:[NSArray arrayWithObject:[NSIndexPath indexPathForRow:1 inSection:0]] withRowAnimation:UITableViewRowAnimationNone];
@@ -1492,79 +1509,45 @@
     
 }
 
-#pragma mark - ActionSheet & AlertView Delagaciones:
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)botonIndex {
+#pragma mark - Menús (UIAlertController)
+
+//Cuando pulsa un botón de los de artículos, utiliza ese index para seleccionar la plantilla de interés en el array de plantillas, y saca varios datos de ella:
+//- los nombres corto y largo para pasarlo a plantillaDetalleVC
+//- una ID de 3 cifras para darle valor al atributo tipoArt de las respuestas. Con ella se sabe a qué preguntas corresponden estas respuestas (ya que ne la preguntasDetalleVC las respuestas viene de CoreData pero las preguntas vienen de un plist estático, un plist u otro dependiendo de la ID que señala que tipo de plantilla se escogió).
+- (void)inicializarRespuestasConPlantillaEnIndice:(NSUInteger)botonIndex {
     
-    if (actionSheet.tag == kActionSheetParaInicializarRespuestas) {
+    if (botonIndex < plantillasMenuArray.count) {
         
-        //Cuando pulsa un botón de los de artículos, utiliza ese index para seleccionar la plantilla de interés en el array de plantillas, y saca varios datos de ella:
-        //- los nombres corto y largo para pasarlo a plantillaDetalleVC
-        //- una ID de 3 cifras para darle valor al atributo tipoArt de las respuestas. Con ella se sabe a qué preguntas corresponden estas respuestas (ya que ne la preguntasDetalleVC las respuestas viene de CoreData pero las preguntas vienen de un plist estático, un plist u otro dependiendo de la ID que señala que tipo de plantilla se escogió).
+        PlantillaDetalleViewController *plantillaDetalleViewController = [[PlantillaDetalleViewController alloc] initWithStyle:UITableViewStyleGrouped];
+        NSString *plantillaID = [[plantillasMenuArray objectAtIndex:botonIndex] objectForKey:@"ID"];
+        NSString *nombrePlantillaCorto = [[plantillasMenuArray objectAtIndex:botonIndex] objectForKey:@"corto"];
         
-        if (botonIndex < plantillasMenuArray.count) {
-            
-            PlantillaDetalleViewController *plantillaDetalleViewController = [[PlantillaDetalleViewController alloc] initWithStyle:UITableViewStyleGrouped];
-            NSString *plantillaID = [[plantillasMenuArray objectAtIndex:botonIndex] objectForKey:@"ID"];
-            NSString *nombrePlantillaCorto = [[plantillasMenuArray objectAtIndex:botonIndex] objectForKey:@"corto"];
-            
-            lecturaCritica.tipoArt = nombrePlantillaCorto;
-            
-            Respuestas *respuestas = [NSEntityDescription insertNewObjectForEntityForName:@"Respuestas" inManagedObjectContext:self.context];
-            respuestas.plantillaID = plantillaID;
-            respuestas.r0  = @"whiteColor";
-            respuestas.r1   = @"whiteColor";
-            respuestas.r2   = @"whiteColor";
-            respuestas.r3   = @"whiteColor";
-            respuestas.r4   = @"whiteColor";
-            respuestas.r5   = @"whiteColor";
-            respuestas.r6  = @"whiteColor";
-            respuestas.r7   = @"whiteColor";
-            respuestas.r8   = @"whiteColor";
-            respuestas.r9   = @"whiteColor";
-            respuestas.r10  = @"whiteColor";
-            respuestas.r11  = @"whiteColor";
-            respuestas.r12  = @"whiteColor";
-            lecturaCritica.relacionRespuestas = respuestas;
-            
-            plantillaDetalleViewController.nombrePlantillaCorto     = nombrePlantillaCorto;
-            plantillaDetalleViewController.plantillaID              = plantillaID;
-            plantillaDetalleViewController.context                  = self.context;
-            plantillaDetalleViewController.laLectCrit               = lecturaCritica;
-            
-            [self performSegueWithIdentifier:@"LectAPlantilla" sender:self];
-            
-        }
+        lecturaCritica.tipoArt = nombrePlantillaCorto;
         
-    } else if (actionSheet.tag == kActionSheetParaAcciones) {
+        Respuestas *respuestas = [NSEntityDescription insertNewObjectForEntityForName:@"Respuestas" inManagedObjectContext:self.context];
+        respuestas.plantillaID = plantillaID;
+        respuestas.r0  = @"whiteColor";
+        respuestas.r1   = @"whiteColor";
+        respuestas.r2   = @"whiteColor";
+        respuestas.r3   = @"whiteColor";
+        respuestas.r4   = @"whiteColor";
+        respuestas.r5   = @"whiteColor";
+        respuestas.r6  = @"whiteColor";
+        respuestas.r7   = @"whiteColor";
+        respuestas.r8   = @"whiteColor";
+        respuestas.r9   = @"whiteColor";
+        respuestas.r10  = @"whiteColor";
+        respuestas.r11  = @"whiteColor";
+        respuestas.r12  = @"whiteColor";
+        lecturaCritica.relacionRespuestas = respuestas;
         
-        if (botonIndex == 0) {
-            [self duplicarObjeto];
-            
-        } else if (botonIndex == 1) {
-            [self enviarViaEmailLecturaCritica:lecturaCritica];
-            
-        } else if (botonIndex == 2) {
-            [self enviarPdfOtrasApp:lecturaCritica];
-            
-        } else if (botonIndex == 3) {
-            [self botonBorrar];
-            
-        }
-    }
-}
-
--(void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-    if (alertView.tag == kAlertViewBorrarLect) {
-        if (buttonIndex == 0)   NSLog(@"Pulsó NO");
-        else {
-            //Borra el objeto. Consolida ese cambio y pasa al view controller anterior.
-            if (!lecturaCritica)    NSLog(@"No hay Lect Crit");
-            else                    [context deleteObject:lecturaCritica];
-            
-            [self saveContext];
-
-            [self.navigationController popViewControllerAnimated:YES];
-        }
+        plantillaDetalleViewController.nombrePlantillaCorto     = nombrePlantillaCorto;
+        plantillaDetalleViewController.plantillaID              = plantillaID;
+        plantillaDetalleViewController.context                  = self.context;
+        plantillaDetalleViewController.laLectCrit               = lecturaCritica;
+        
+        [self performSegueWithIdentifier:@"LectAPlantilla" sender:self];
+        
     }
 }
 

@@ -15,8 +15,6 @@
 
 @synthesize recibeColor, nombrePlantillaCorto, plantillaID, tipoArtiPregArray, muestraColor, celdaSeleccionadaD, context, laLectCrit; //idPlantilla,
 
-#define SYSTEM_VERSION_LESS_THAN(v) ([[[UIDevice currentDevice] systemVersion] compare:v options:NSNumericSearch] == NSOrderedAscending)
-
 - (id)initWithStyle:(UITableViewStyle)style {
     self = [super initWithStyle:style];
     if (self) {
@@ -116,9 +114,8 @@
     //Obtener el indexPath de la celda donde se ha pulsado el botón. 
     //Botón (sender) está dentro de contentView (contenteView es su superview: [sender supreview]), que a su vex está dentro de una UItableViewCellScrollView, que a su vez esta dentro de la que es la que se identifica por el indexPath. OJO que antes de Storyboard sólo había que retrotraerse 2 superviews para llegar a la cell.
     
-    UITableViewCell *celdaBotonPulsado = nil;
-    if(SYSTEM_VERSION_LESS_THAN(@"8.0"))    celdaBotonPulsado = (UITableViewCell*)[[[sender superview] superview] superview];
-    else                                    celdaBotonPulsado = (UITableViewCell*)[[sender superview] superview];
+    //(Desde iOS 8 basta con subir 2 niveles; el mínimo de la app ya es iOS 15.)
+    UITableViewCell *celdaBotonPulsado = (UITableViewCell*)[[sender superview] superview];
     
     NSIndexPath *pathToCell = [self.tableView indexPathForCell:celdaBotonPulsado];
     
@@ -326,10 +323,5 @@
 }
 
 #pragma mark - View lifecycle
-
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
-    // Return YES for supported orientations
-    return YES;
-}
 
 @end
