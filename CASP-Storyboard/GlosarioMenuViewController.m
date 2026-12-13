@@ -112,6 +112,16 @@
     //Crea el glosarioFiltradoArray con capacidad igual a la del glosario completo
     self.glosarioFiltradoArray = [NSMutableArray arrayWithCapacity:[self.glosarioArray count]];
     
+    //Buscador: UISearchController en la barra de navegación (UISearchDisplayController ya no existe desde iOS 13).
+    //Filtra sobre la misma tabla, sin controlador de resultados aparte.
+    self.searchController = [[UISearchController alloc] initWithSearchResultsController:nil];
+    self.searchController.searchResultsUpdater = self;
+    self.searchController.obscuresBackgroundDuringPresentation = NO;
+    self.searchController.searchBar.delegate = self;
+    self.navigationItem.searchController = self.searchController;
+    self.navigationItem.hidesSearchBarWhenScrolling = NO;
+    self.definesPresentationContext = YES;
+    
     
     //*************** QUITO el código de restore search settings Y LA IVAR savedSearchTerm, lo puedes ver en la versión previa de CASP, pero parece que está incompleto porque no incluye la parte de guardar el término cuando se reciba un didReceivedMemoryWarning, ... Si quieres implementarlo podrias seguir el "Sample Code": Simple UISearchBar with State Restoration de Apple.
 
@@ -164,7 +174,7 @@
 #pragma mark - Table view data source
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    if (tableView == self.searchDisplayController.searchResultsTableView) {
+    if ([self estaFiltrando]) {
         return 1;
     } else {
         return [self.glosarioArray count];
@@ -173,7 +183,7 @@
 
 - (NSArray *)sectionIndexTitlesForTableView:(UITableView *)tableView {
     
-    if (tableView == self.searchDisplayController.searchResultsTableView) {//Le quita el índice a la tabla de búsquedas.
+    if ([self estaFiltrando]) {//Le quita el índice a la tabla de búsquedas.
         return nil;
     } else {
         
@@ -213,7 +223,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     
-    if (tableView == self.searchDisplayController.searchResultsTableView) {
+    if ([self estaFiltrando]) {
         return nil; //Le quita los titulos de sección en la tabla de búsquedas
     } else if ([[self.glosarioArray objectAtIndex:section] count] > 0) {
         
@@ -229,7 +239,7 @@
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     
     /*
-     if (tableView == self.searchDisplayController.searchResultsTableView)
+     if ([self estaFiltrando])
      {
      return [self.searchResults count];
      }
@@ -239,7 +249,7 @@
      }
      */
     
-    if (tableView == self.searchDisplayController.searchResultsTableView) {
+    if ([self estaFiltrando]) {
         return [self.glosarioFiltradoArray count];
         
     } else {
@@ -258,9 +268,10 @@
      }
      */
     
-    if (tableView == self.searchDisplayController.searchResultsTableView) {
+    if ([self estaFiltrando]) {
         
-        static NSString *kCellID = @"cellID";
+        //No uso el identificador "cellID": en el storyboard es un prototipo con segue y la pantalla de detalle se abriría dos veces.
+        static NSString *kCellID = @"CellBusqueda";
         UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:kCellID];
         if (cell == nil) {
             cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kCellID];
@@ -293,7 +304,7 @@
     
     ModelGlosario *glosaObj = nil;
     
-    if (tableView == self.searchDisplayController.searchResultsTableView) {
+    if ([self estaFiltrando]) {
         glosaObj = [self.glosarioFiltradoArray objectAtIndex:indexPath.row];
     } else {
         glosaObj = [[self.glosarioArray objectAtIndex:indexPath.section] objectAtIndex:indexPath.row];
@@ -324,24 +335,26 @@
     }
     
     for (ModelGlosario *glosaObj in glosarioArrayPlano) {
-        NSComparisonResult result = [glosaObj.termino compare:searchText
-                                                      options:(NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch)
-                                                        range:NSMakeRange(0, [searchText length])];
-        if (result == NSOrderedSame) {
+        //Busca el texto al principio del término. Antes se usaba compare:options:range:, que se cerraba si el texto buscado era más largo que el término.
+        NSRange encontrado = [glosaObj.termino rangeOfString:searchText
+                                                     options:(NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch|NSAnchoredSearch)];
+        if (encontrado.location != NSNotFound) {
             [self.glosarioFiltradoArray addObject:glosaObj];
         }
     }
 }
 
 #pragma mark -
-#pragma mark UISearchDisplayController Delegate Methods
+#pragma mark UISearchController
 
-- (BOOL)searchDisplayController:(UISearchDisplayController *)controller shouldReloadTableForSearchString:(NSString *)searchString {
+- (BOOL)estaFiltrando {
+    return self.searchController.isActive && self.searchController.searchBar.text.length > 0;
+}
+
+- (void)updateSearchResultsForSearchController:(UISearchController *)searchController {
     
-    [self filterContentForSearchText:searchString];
-    
-    // Return YES to cause the search result table view to be reloaded.
-    return YES;
+    [self filterContentForSearchText:searchController.searchBar.text];
+    [self.tableView reloadData];
 }
 
 @end

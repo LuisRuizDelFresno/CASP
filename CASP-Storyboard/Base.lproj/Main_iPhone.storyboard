@@ -587,14 +587,6 @@
                         <rect key="frame" x="0.0" y="0.0" width="320" height="568"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
-                        <searchBar key="tableHeaderView" contentMode="redraw" id="Etv-dx-4kF">
-                            <rect key="frame" x="0.0" y="64" width="320" height="44"/>
-                            <autoresizingMask key="autoresizingMask" widthSizable="YES" flexibleMaxY="YES"/>
-                            <textInputTraits key="textInputTraits"/>
-                            <connections>
-                                <outlet property="delegate" destination="miE-I6-oN4" id="Gus-l0-PAo"/>
-                            </connections>
-                        </searchBar>
                         <prototypes>
                             <tableViewCell contentMode="scaleToFill" selectionStyle="blue" accessoryType="disclosureIndicator" hidesAccessoryWhenEditing="NO" indentationLevel="1" indentationWidth="0.0" reuseIdentifier="cellID" id="UOa-g9-voe">
                                 <rect key="frame" x="0.0" y="130" width="320" height="44"/>
@@ -614,20 +606,8 @@
                         </connections>
                     </tableView>
                     <navigationItem key="navigationItem" id="IHh-bZ-sL3"/>
-                    <connections>
-                        <outlet property="searchDisplayController" destination="VE0-R8-6Dw" id="BYa-3f-h1N"/>
-                    </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="tBx-eW-pn0" userLabel="First Responder" sceneMemberID="firstResponder"/>
-                <searchDisplayController id="VE0-R8-6Dw">
-                    <connections>
-                        <outlet property="delegate" destination="miE-I6-oN4" id="dRK-9e-fmC"/>
-                        <outlet property="searchBar" destination="Etv-dx-4kF" id="VZX-tz-BiN"/>
-                        <outlet property="searchContentsController" destination="miE-I6-oN4" id="UFi-Gp-GBd"/>
-                        <outlet property="searchResultsDataSource" destination="miE-I6-oN4" id="Y6P-O2-vI2"/>
-                        <outlet property="searchResultsDelegate" destination="miE-I6-oN4" id="sua-fl-2LW"/>
-                    </connections>
-                </searchDisplayController>
             </objects>
             <point key="canvasLocation" x="-534" y="-311"/>
         </scene>
@@ -675,27 +655,10 @@
                     <view key="view" contentMode="scaleToFill" id="eyG-8d-trB">
                         <rect key="frame" x="0.0" y="0.0" width="320" height="568"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
-                        <subviews>
-                            <webView contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WY7-Y8-TOv">
-                                <rect key="frame" x="10" y="20" width="300" height="548"/>
-                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="calibratedRGB"/>
-                                <dataDetectorType key="dataDetectorTypes"/>
-                                <connections>
-                                    <outlet property="delegate" destination="c31-hs-Uvz" id="9wK-Hk-RWt"/>
-                                </connections>
-                            </webView>
-                        </subviews>
                         <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="calibratedWhite"/>
-                        <constraints>
-                            <constraint firstItem="WY7-Y8-TOv" firstAttribute="leading" secondItem="eyG-8d-trB" secondAttribute="leading" constant="10" id="M4Q-yX-PKf"/>
-                            <constraint firstItem="WY7-Y8-TOv" firstAttribute="top" secondItem="eyG-8d-trB" secondAttribute="top" constant="20" symbolic="YES" id="NpC-o6-50j"/>
-                            <constraint firstAttribute="bottom" secondItem="WY7-Y8-TOv" secondAttribute="bottom" id="Y02-fU-9FX"/>
-                            <constraint firstAttribute="trailing" secondItem="WY7-Y8-TOv" secondAttribute="trailing" constant="10" id="ZC9-iG-AOz"/>
-                        </constraints>
                     </view>
                     <navigationItem key="navigationItem" id="uMD-mp-wRn"/>
                     <connections>
-                        <outlet property="sinCelda" destination="WY7-Y8-TOv" id="obb-MX-Y27"/>
                         <segue destination="UsR-Eg-Dld" kind="push" identifier="GlosarioANNT" id="B4T-3j-w7E"/>
                         <segue destination="QCc-4g-NMi" kind="push" identifier="GlosarioADiagCalc" id="qgp-ng-MCZ"/>
                     </connections>
