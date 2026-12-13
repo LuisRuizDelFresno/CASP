@@ -32,9 +32,9 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A04957A5180029AC009109B3"
-               BuildableName = "CASPTests.xctest"
-               BlueprintName = "CASPTests"
+               BlueprintIdentifier = "85CB99191A59D01A004D923E"
+               BuildableName = "CASP Tests.xctest"
+               BlueprintName = "CASP Tests"
                ReferencedContainer = "container:CASP.xcodeproj">
             </BuildableReference>
          </TestableReference>
