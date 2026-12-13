@@ -325,8 +325,10 @@ static CGRect SVProgressHUDLimitesPantalla(void) {
 
 - (void)setFadeOutTimer:(NSTimer *)newTimer {
     
-    if(fadeOutTimer)
-        [fadeOutTimer invalidate], fadeOutTimer = nil;
+    if(fadeOutTimer) {
+        [fadeOutTimer invalidate];
+        fadeOutTimer = nil;
+    }
     
     if(newTimer)
         fadeOutTimer = newTimer;
@@ -336,7 +338,7 @@ static CGRect SVProgressHUDLimitesPantalla(void) {
 - (void)registerNotifications {
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(positionHUD:)
-                                                 name:UIApplicationDidChangeStatusBarOrientationNotification
+                                                 name:UIDeviceOrientationDidChangeNotification
                                                object:nil];
     
     [[NSNotificationCenter defaultCenter] addObserver:self
