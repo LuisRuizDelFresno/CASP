@@ -1111,9 +1111,10 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "CASP-Storyboard/CASP-Storyboard-Prefix.pch";
+				APP_DISPLAY_NAME = "CASP β";
 				INFOPLIST_FILE = "CASP-Storyboard/CASP-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "Familia.$(PRODUCT_NAME:rfc1034identifier)";
+				PRODUCT_BUNDLE_IDENTIFIER = "Familia.$(PRODUCT_NAME:rfc1034identifier).dev";
 				PRODUCT_NAME = CASP;
 				PROVISIONING_PROFILE = "";
 				TARGETED_DEVICE_FAMILY = 1;
@@ -1129,6 +1130,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "CASP-Storyboard/CASP-Storyboard-Prefix.pch";
+				APP_DISPLAY_NAME = "$(PRODUCT_NAME)";
 				INFOPLIST_FILE = "CASP-Storyboard/CASP-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "Familia.$(PRODUCT_NAME:rfc1034identifier)";
