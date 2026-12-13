@@ -60,8 +60,8 @@
                     </tableView>
                     <navigationItem key="navigationItem" id="dSG-eJ-0cP"/>
                     <connections>
-                        <segue destination="Pk3-iY-j7I" kind="modal" identifier="MenuAInfo" modalTransitionStyle="flipHorizontal" id="Elk-GN-TuE"/>
-                        <segue destination="ayB-A2-TML" kind="push" identifier="MenuALect" id="M9s-UH-6f5"/>
+                        <segue destination="Pk3-iY-j7I" kind="presentation" identifier="MenuAInfo" modalTransitionStyle="flipHorizontal" id="Elk-GN-TuE"/>
+                        <segue destination="ayB-A2-TML" kind="show" identifier="MenuALect" id="M9s-UH-6f5"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="jX6-Do-zHT" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -340,15 +340,16 @@
                     <simulatedOrientationMetrics key="simulatedOrientationMetrics"/>
                     <connections>
                         <outlet property="indicadorActividad" destination="m42-kw-yhR" id="gCp-ns-dTF"/>
-                        <segue destination="r0e-dJ-pif" kind="push" identifier="LectAPlantilla" id="PHk-HO-wE1"/>
-                        <segue destination="VYO-Bc-Mhz" kind="modal" identifier="LectAPalabra" id="XxT-1x-7tg"/>
-                        <segue destination="9fT-zz-BlR" kind="push" identifier="LectAComentario" id="vlJ-TD-cSc"/>
+                        <segue destination="r0e-dJ-pif" kind="show" identifier="LectAPlantilla" id="PHk-HO-wE1"/>
+                        <segue destination="VYO-Bc-Mhz" kind="presentation" identifier="LectAPalabra" id="XxT-1x-7tg"/>
+                        <segue destination="9fT-zz-BlR" kind="show" identifier="LectAComentario" id="vlJ-TD-cSc"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="GWh-so-R9A" userLabel="First Responder" sceneMemberID="firstResponder"/>
-                <activityIndicatorView opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="750" verticalHuggingPriority="750" style="whiteLarge" id="m42-kw-yhR">
+                <activityIndicatorView opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="750" verticalHuggingPriority="750" style="large" id="m42-kw-yhR">
                     <rect key="frame" x="0.0" y="0.0" width="37" height="37"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                    <color key="color" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                 </activityIndicatorView>
             </objects>
             <point key="canvasLocation" x="-37" y="-1131"/>
@@ -596,7 +597,7 @@
                                     <autoresizingMask key="autoresizingMask"/>
                                 </tableViewCellContentView>
                                 <connections>
-                                    <segue destination="c31-hs-Uvz" kind="push" id="QjO-8L-klQ"/>
+                                    <segue destination="c31-hs-Uvz" kind="show" id="QjO-8L-klQ"/>
                                 </connections>
                             </tableViewCell>
                         </prototypes>
@@ -636,8 +637,8 @@
                     </tableView>
                     <navigationItem key="navigationItem" id="OXc-Wu-MPv"/>
                     <connections>
-                        <segue destination="UsR-Eg-Dld" kind="push" identifier="segueNNT" id="rPh-SD-PkZ"/>
-                        <segue destination="QCc-4g-NMi" kind="push" identifier="segueDiag" id="8u1-Ky-Bgn"/>
+                        <segue destination="UsR-Eg-Dld" kind="show" identifier="segueNNT" id="rPh-SD-PkZ"/>
+                        <segue destination="QCc-4g-NMi" kind="show" identifier="segueDiag" id="8u1-Ky-Bgn"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="qiB-JI-c7l" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -659,8 +660,8 @@
                     </view>
                     <navigationItem key="navigationItem" id="uMD-mp-wRn"/>
                     <connections>
-                        <segue destination="UsR-Eg-Dld" kind="push" identifier="GlosarioANNT" id="B4T-3j-w7E"/>
-                        <segue destination="QCc-4g-NMi" kind="push" identifier="GlosarioADiagCalc" id="qgp-ng-MCZ"/>
+                        <segue destination="UsR-Eg-Dld" kind="show" identifier="GlosarioANNT" id="B4T-3j-w7E"/>
+                        <segue destination="QCc-4g-NMi" kind="show" identifier="GlosarioADiagCalc" id="qgp-ng-MCZ"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="ZSU-nb-dok" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -734,7 +735,7 @@
                     </tableView>
                     <navigationItem key="navigationItem" id="Xyq-Nr-0fu"/>
                     <connections>
-                        <segue destination="cgO-ff-Wsz" kind="push" identifier="PlantillaAPreg" id="eXx-Wn-4GM"/>
+                        <segue destination="cgO-ff-Wsz" kind="show" identifier="PlantillaAPreg" id="eXx-Wn-4GM"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="GY8-72-A49" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -888,8 +889,8 @@
                         <outlet property="labelPista" destination="myM-wa-fll" id="LOp-Jm-Qmh"/>
                         <outlet property="labelPregunta" destination="2kM-x4-u5E" id="WMl-rt-MtQ"/>
                         <outlet property="textViewComentario" destination="KaU-9f-uwJ" id="PNN-re-3I4"/>
-                        <segue destination="UsR-Eg-Dld" kind="push" identifier="PregANNT" id="D8r-XS-b24"/>
-                        <segue destination="QCc-4g-NMi" kind="push" identifier="PregADiag" id="hQt-GX-aSS"/>
+                        <segue destination="UsR-Eg-Dld" kind="show" identifier="PregANNT" id="D8r-XS-b24"/>
+                        <segue destination="QCc-4g-NMi" kind="show" identifier="PregADiag" id="hQt-GX-aSS"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="nes-is-580" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -1269,8 +1270,8 @@
                         <outlet property="riesgoRelativo95Label" destination="BD5-Sv-h9J" id="8JB-IN-4j4"/>
                         <outlet property="riesgoRelativoLabel" destination="C94-2h-cBM" id="qZd-Un-eny"/>
                         <outlet property="tituloHeader" destination="maS-9m-ch2" id="YOx-0v-BxF"/>
-                        <segue destination="h3g-3B-dRs" kind="push" identifier="NNTInterpretacion" id="DNE-ZE-DRM"/>
-                        <segue destination="Yu6-YS-jbW" kind="push" identifier="NNTCalcAGrafico2" id="Z9l-sD-SoB"/>
+                        <segue destination="h3g-3B-dRs" kind="show" identifier="NNTInterpretacion" id="DNE-ZE-DRM"/>
+                        <segue destination="Yu6-YS-jbW" kind="show" identifier="NNTCalcAGrafico2" id="Z9l-sD-SoB"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="SiP-b6-yG1" userLabel="First Responder" sceneMemberID="firstResponder"/>

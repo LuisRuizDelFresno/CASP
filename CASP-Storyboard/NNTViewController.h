@@ -43,7 +43,6 @@
     float nNTCalculadoParaCopiaResultado;
 
     UISegmentedControl *interprVsGrafico;
-    UIActionSheet *actionSheet;
     UIPickerView *picker;
     NSArray *periodosArray;
     NSArray *tiemposArray;
@@ -80,7 +79,6 @@
 @property (nonatomic, strong) IBOutlet UILabel *reducRiesgorelativo;
 
 @property (nonatomic, strong) IBOutlet UISegmentedControl *interprVsGrafico;
-@property (nonatomic, strong)          UIActionSheet *actionSheet;
 @property (nonatomic, strong)          UIPickerView *picker;
 @property (nonatomic, strong)          NSArray *periodosArray;
 @property (nonatomic, strong)          NSArray *tiemposArray;

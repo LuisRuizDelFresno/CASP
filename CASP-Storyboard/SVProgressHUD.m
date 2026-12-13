@@ -31,6 +31,23 @@ static const CGFloat SVProgressHUDRingRadius = 14;
 static const CGFloat SVProgressHUDRingThickness = 6;
 #endif
 
+// CASP: desde iOS 13 la ventana, la barra de estado y la orientación se obtienen de la escena (UIWindowScene)
+// en lugar de UIApplication (keyWindow, windows, statusBarOrientation y statusBarFrame están obsoletos).
+static UIWindowScene *SVProgressHUDEscenaActiva(void) {
+    UIWindowScene *candidata = nil;
+    for (UIScene *escena in [UIApplication sharedApplication].connectedScenes) {
+        if (![escena isKindOfClass:[UIWindowScene class]]) continue;
+        if (escena.activationState == UISceneActivationStateForegroundActive) return (UIWindowScene *)escena;
+        if (!candidata) candidata = (UIWindowScene *)escena;
+    }
+    return candidata;
+}
+
+static CGRect SVProgressHUDLimitesPantalla(void) {
+    UIWindowScene *escena = SVProgressHUDEscenaActiva();
+    return escena ? escena.coordinateSpace.bounds : CGRectZero;
+}
+
 @interface SVProgressHUD ()
 
 @property (nonatomic, readwrite) SVProgressHUDMaskType maskType;
@@ -100,7 +117,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 + (SVProgressHUD*)sharedView {
     static dispatch_once_t once;
     static SVProgressHUD *sharedView;
-    dispatch_once(&once, ^ { sharedView = [[self alloc] initWithFrame:[[UIScreen mainScreen] bounds]]; });
+    dispatch_once(&once, ^ { sharedView = [[self alloc] initWithFrame:SVProgressHUDLimitesPantalla()]; });
     return sharedView;
 }
 
@@ -308,8 +325,10 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 
 - (void)setFadeOutTimer:(NSTimer *)newTimer {
     
-    if(fadeOutTimer)
-        [fadeOutTimer invalidate], fadeOutTimer = nil;
+    if(fadeOutTimer) {
+        [fadeOutTimer invalidate];
+        fadeOutTimer = nil;
+    }
     
     if(newTimer)
         fadeOutTimer = newTimer;
@@ -319,7 +338,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 - (void)registerNotifications {
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(positionHUD:)
-                                                 name:UIApplicationDidChangeStatusBarOrientationNotification
+                                                 name:UIDeviceOrientationDidChangeNotification
                                                object:nil];
     
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -355,7 +374,8 @@ static const CGFloat SVProgressHUDRingThickness = 6;
     CGFloat keyboardHeight;
     double animationDuration;
     
-    UIInterfaceOrientation orientation = [[UIApplication sharedApplication] statusBarOrientation];
+    UIWindowScene *escena = SVProgressHUDEscenaActiva();
+    UIInterfaceOrientation orientation = escena ? escena.interfaceOrientation : UIInterfaceOrientationPortrait;
     
     if(notification) {
         NSDictionary* keyboardInfo = [notification userInfo];
@@ -373,8 +393,8 @@ static const CGFloat SVProgressHUDRingThickness = 6;
         keyboardHeight = self.visibleKeyboardHeight;
     }
     
-    CGRect orientationFrame = [UIScreen mainScreen].bounds;
-    CGRect statusBarFrame = [UIApplication sharedApplication].statusBarFrame;
+    CGRect orientationFrame = SVProgressHUDLimitesPantalla();
+    CGRect statusBarFrame = escena.statusBarManager.statusBarFrame;
     
     if(UIInterfaceOrientationIsLandscape(orientation)) {
         float temp = orientationFrame.size.width;
@@ -446,7 +466,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 - (void)showProgress:(float)progress status:(NSString*)string maskType:(SVProgressHUDMaskType)hudMaskType {
     
     if(!self.overlayView.superview){
-        NSEnumerator *frontToBackWindows = [[[UIApplication sharedApplication]windows]reverseObjectEnumerator];
+        NSEnumerator *frontToBackWindows = [SVProgressHUDEscenaActiva().windows reverseObjectEnumerator];
         
         for (UIWindow *window in frontToBackWindows)
             if (window.windowLevel == UIWindowLevelNormal) {
@@ -511,7 +531,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
         
         [UIView animateWithDuration:0.15
                               delay:0
-                            options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationCurveEaseOut | UIViewAnimationOptionBeginFromCurrentState
+                            options:UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionBeginFromCurrentState
                          animations:^{
                              self.hudView.transform = CGAffineTransformScale(self.hudView.transform, 1/1.3, 1/1.3);
                              
@@ -571,7 +591,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
     self.activityCount = 0;
     [UIView animateWithDuration:0.15
                           delay:0
-                        options:UIViewAnimationCurveEaseIn | UIViewAnimationOptionAllowUserInteraction
+                        options:UIViewAnimationOptionCurveEaseIn | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
                          self.hudView.transform = CGAffineTransformScale(self.hudView.transform, 0.8, 0.8);
                          if(self.isClear) // handle iOS 7 UIToolbar not answer well to hierarchy opacity change
@@ -586,11 +606,11 @@ static const CGFloat SVProgressHUDRingThickness = 6;
                              
                              [[NSNotificationCenter defaultCenter] removeObserver:self];
                              [self cancelRingLayerAnimation];
-                             [hudView removeFromSuperview];
-                             hudView = nil;
+                             [self->hudView removeFromSuperview];
+                             self->hudView = nil;
                              
-                             [overlayView removeFromSuperview];
-                             overlayView = nil;
+                             [self->overlayView removeFromSuperview];
+                             self->overlayView = nil;
                              
                              UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nil);
                              
@@ -600,7 +620,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
                              
 #if __IPHONE_OS_VERSION_MIN_REQUIRED >= 70000
                              // Tell the rootViewController to update the StatusBar appearance
-                             UIViewController *rootController = [[UIApplication sharedApplication] keyWindow].rootViewController;
+                             UIViewController *rootController = SVProgressHUDEscenaActiva().keyWindow.rootViewController;
                              if ([rootController respondsToSelector:@selector(setNeedsStatusBarAppearanceUpdate)]) {
                                  [rootController setNeedsStatusBarAppearanceUpdate];
                              }
@@ -689,7 +709,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 
 - (UIControl *)overlayView {
     if(!overlayView) {
-        overlayView = [[UIControl alloc] initWithFrame:[UIScreen mainScreen].bounds];
+        overlayView = [[UIControl alloc] initWithFrame:SVProgressHUDLimitesPantalla()];
         overlayView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         overlayView.backgroundColor = [UIColor clearColor];
         [overlayView addTarget:self action:@selector(overlayViewDidReceiveTouchEvent:forEvent:) forControlEvents:UIControlEventTouchDown];
@@ -784,7 +804,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 
 - (UIActivityIndicatorView *)spinnerView {
     if (spinnerView == nil) {
-        spinnerView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
+        spinnerView = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
 		spinnerView.hidesWhenStopped = YES;
 		spinnerView.bounds = CGRectMake(0, 0, 37, 37);
         
@@ -801,7 +821,7 @@ static const CGFloat SVProgressHUDRingThickness = 6;
 - (CGFloat)visibleKeyboardHeight {
     
     UIWindow *keyboardWindow = nil;
-    for (UIWindow *testWindow in [[UIApplication sharedApplication] windows]) {
+    for (UIWindow *testWindow in SVProgressHUDEscenaActiva().windows) {
         if(![[testWindow class] isEqual:[UIWindow class]]) {
             keyboardWindow = testWindow;
             break;

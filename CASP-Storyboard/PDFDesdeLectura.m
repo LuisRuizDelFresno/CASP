@@ -473,7 +473,7 @@
 - (void) escribePiePaginaConPageNumber:(NSInteger)pageNumber {
     
     NSString *pieTexto = [NSString stringWithFormat:NSLocalizedString(@"Lectura %@", nil), [[dicLectura objectForKey:@"encabezamiento"] objectForKey:@"tituloAbreviado"]];
-    NSString* pieNumero = [NSString stringWithFormat:NSLocalizedString(@"Page %d", nil), pageNumber];
+    NSString* pieNumero = [NSString stringWithFormat:NSLocalizedString(@"Page %d", nil), (int)pageNumber];
     NSString* pageNumberString = [NSString stringWithFormat:@"%@. %@", pieTexto, pieNumero];
     
     UIFont* theFont = [UIFont systemFontOfSize:12];

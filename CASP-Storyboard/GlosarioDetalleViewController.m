@@ -22,18 +22,23 @@
 
 @synthesize terminoDetalle, definicionDetalle, sinCelda;
 
-//Para identificar a los iPhone con pantallas más pequeñas que el 6Plius, que son los que llevan imágenes @2x, mientras que las del 6Plus (y previsiblemente los posteriores son @3x)
-#define IS_IPHONE (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPhone)
-#define SCREEN_WIDTH ([[UIScreen mainScreen] bounds].size.width)
-#define SCREEN_HEIGHT ([[UIScreen mainScreen] bounds].size.height)
-#define SCREEN_MAX_LENGTH (MAX(SCREEN_WIDTH, SCREEN_HEIGHT))
+//Para identificar a los iPhone con pantallas más pequeñas que el 6Plus, que son los que llevan imágenes @2x, mientras que las del 6Plus (y previsiblemente los posteriores) son @3x.
+//El tamaño de pantalla se toma de la escena de la app ([UIScreen mainScreen] está obsoleto).
+static CGFloat CASPLongitudMaximaPantalla(void) {
+    for (UIScene *escena in [UIApplication sharedApplication].connectedScenes) {
+        if ([escena isKindOfClass:[UIWindowScene class]]) {
+            CGRect limites = ((UIWindowScene *)escena).coordinateSpace.bounds;
+            return MAX(limites.size.width, limites.size.height);
+        }
+    }
+    return 0.0;
+}
+
+#define IS_IPHONE ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPhone)
+#define SCREEN_MAX_LENGTH (CASPLongitudMaximaPantalla())
 #define IS_IPHONE_4_OR_LESS (IS_IPHONE && SCREEN_MAX_LENGTH < 568.0)
 #define IS_IPHONE_5 (IS_IPHONE && SCREEN_MAX_LENGTH == 568.0)
 #define IS_IPHONE_6 (IS_IPHONE && SCREEN_MAX_LENGTH == 667.0)
-
-#define IS_IPHONE_6P (IS_IPHONE && SCREEN_MAX_LENGTH == 736.0)
-
-//#define IS_RETINA ([[UIScreen mainScreen] respondsToSelector:@selector(displayLinkWithTarget:selector:)] && ([UIScreen mainScreen].scale == 2.0))   //En iphone puede que baste comprobar que responde al método de scale por un factor de 2, pero para que sea válido tanto en iPad como en iPhone parece que ese necesario chequear dos cosas: que el iOs es superior a 4 (responde a displayLinkWithTarget:) y que responde al scale.
 
 - (id)initWithNibName:(NSString *)nibNameOrNil bundle:(NSBundle *)nibBundleOrNil {
     self = [super initWithNibName:nibNameOrNil bundle:nibBundleOrNil];
@@ -131,11 +136,6 @@
     NSString *htmlConViewport = [@"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" stringByAppendingString:definicionDetalle ?: @""];
     [sinCelda loadHTMLString:htmlConViewport baseURL:imagenURL];
     
-}
-
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
-    return YES;// for supported orientations
-    //return (interfaceOrientation == UIInterfaceOrientationPortrait);
 }
 
 
