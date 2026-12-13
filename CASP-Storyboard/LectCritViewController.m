@@ -46,7 +46,7 @@
 #import "PlantillaDetalleViewController.h"
 #import "ComentarioViewController.h"
 #import "PDFDesdeLectura.h"
-#import "TFHpple.h"
+// TFHpple ya no se usa: la importación de PubMed usa la API E-utilities (JSON).
 #import "SVProgressHUD.h"
 
 @implementation LectCritViewController
@@ -1313,118 +1313,162 @@
 }
 
 #pragma mark  - Importar un PubMed
-- (IBAction)importarUnPubMed:(id)sender {
-    
-    /*
-     Descarga en segundo plano utilizando una queue de Grand Central Dispatch, siguiendo el ejemplo de ScaryBugs http://www.raywenderlich.com/es/18135/como-crear-una-aplicacion-simple-para-iphone-en-ios-5-parte-33. 
-     Del mismo ejemplo tomo el indicador de actividad SVProgressHUD, que a su vez lo descarga de https://github.com/samvermette/SVProgressHUD
-     Dentro de la cola concurrente abierta con GrandCentralDispatch ejecuta el parseo de HTML de PubMed, lo hace en un block of code.
-     //1. Inicializa el objeto que va a formar
-     //2. Envuelve la página web cargada en un objeto NSData para pasárselo al parseador que formará un array multinivel con él
-     //3. Le decimos que busque el nodo donde está el título (que es la única cosa en la página que tiene estilo h2). Aunque es un nodo terminal, lo que devuelve el parser es un array  de elemntos TFHplle (tantos como objetos haya en la página web con estilo h2, en nuestro caso el título es lo único, lueog hay un sólo elemento TFHpple).
-     
-     //4. Ese elemento TFHpple, aunque cuando se ve lo que representa en formato html, parece que es un punto terminal, en estructura TFHpple es un array que tiene 2 elementos: su tagName (h2 en este caso), y lo que contiene que tiene estructura de objeto TFHpple con 2 propiedades: tagName y content (lo que nos interesa), parecen un diccionario al sacarlo por consola, pero no se recuperan con métodos de diccionario sino como las propiedades de un objeto.
-     
-     //5. Vamos a buscar los autores. construimos una string con el path a la etiqueta que los marca, que forme el array de todos los que haya (solo hay uno en nuestro caso), forma un elemento TFHpple y si efectivamente estamos al final de esa rama, en el primer hijo el content será lo que queremos.
-     
-     //6. Vamos a por titulo y por Revista
-     //7. Vamos por la PubMedID. Aquí hay dos elementos en la webpage con la etiqueta div class="ids". El que nos interesa es el primero, pero este a su vez se compone de varias cosas (hijos). El que no interesa tiene la etiqueta span. Dentro de la cadena que contiene viene primero el numero de PubMedID seguido de un espacio y una frase entre corchetes, la dividimos esa cadena mediante los espacios y escogemos sólo el primer elemento.
-     //8. Le da valor  de Favoritos y de perteneciente a misPubMed
-     //9. Muestra modalemnte edit pasándole este objeto, para que el usuario ponga palabra clave y comentario, guarde o no.
-     */
-    
-    //0
-    NSURL *pubMedURL;
-    if ([lecturaCritica.pubmedID rangeOfString:@"/"].location == NSNotFound) {
-        pubMedURL = [NSURL URLWithString:[NSString stringWithFormat:@"http://www.ncbi.nlm.nih.gov/m/pubmed/%@", lecturaCritica.pubmedID]];
 
-    } else {
-        NSString *doiCodificadoParaURL = [lecturaCritica.pubmedID stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
-        pubMedURL = [NSURL URLWithString:[NSString stringWithFormat:@"http://www.ncbi.nlm.nih.gov/m/pubmed/?term=%@", doiCodificadoParaURL]];
+/*
+ Importación desde PubMed mediante la API oficial de NCBI (E-utilities), por https.
+ Sustituye al antiguo parseo (scraping) de la web móvil http://www.ncbi.nlm.nih.gov/m/pubmed/, que ya no existe.
+ Documentación: https://www.ncbi.nlm.nih.gov/books/NBK25501/
 
+ Pasos:
+ 0. Lo escrito en el campo PubMedID puede ser un PMID (sólo dígitos), un DOI (contiene "/") u otro término de búsqueda.
+    - Si es un PMID se pide directamente su resumen (esummary).
+    - Si no, primero se busca con esearch y se toma el primer PMID devuelto.
+ 1. Se pide esummary en JSON y se forma la misma referencia que daba el parseo antiguo:
+    "Autores. Título Revista. Fecha;Volumen(Número):Páginas."
+ 2. En el hilo principal se escribe la referencia en lecturaCritica.revista, igual que antes.
+ NCBI pide identificar la app con los parámetros tool y email. Sin clave de API el límite es de 3 peticiones por segundo, de sobra para este uso.
+ */
+
+#define kNCBIEutilsBase     @"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+#define kNCBITool           @"CASP-iOS"
+#define kNCBIEmail          @""     // Correo de contacto que NCBI recomienda incluir. Si se deja vacío no se envía.
+
+- (NSString *)codificarParaURL:(NSString *)texto {
+    NSMutableCharacterSet *permitidos = [[NSCharacterSet URLQueryAllowedCharacterSet] mutableCopy];
+    [permitidos removeCharactersInString:@"&+=?#;/"];
+    return [texto stringByAddingPercentEncodingWithAllowedCharacters:permitidos];
+}
+
+- (NSURL *)urlEutils:(NSString *)servicio parametros:(NSString *)parametros {
+    NSMutableString *urlString = [NSMutableString stringWithFormat:@"%@%@?db=pubmed&retmode=json&tool=%@&%@", kNCBIEutilsBase, servicio, kNCBITool, parametros];
+    if (kNCBIEmail.length) [urlString appendFormat:@"&email=%@", [self codificarParaURL:kNCBIEmail]];
+    return [NSURL URLWithString:urlString];
+}
+
+// Descarga síncrona y devuelve el JSON como diccionario. Se llama siempre desde una cola en segundo plano.
+- (NSDictionary *)jsonDesdeURL:(NSURL *)url {
+    if (!url) return nil;
+    NSURLRequest *peticion = [NSURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20.0];
+    __block NSData *datos = nil;
+    dispatch_semaphore_t semaforo = dispatch_semaphore_create(0);
+    NSURLSessionDataTask *tarea = [[NSURLSession sharedSession] dataTaskWithRequest:peticion completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger codigo = [response isKindOfClass:[NSHTTPURLResponse class]] ? [(NSHTTPURLResponse *)response statusCode] : 0;
+        if (!error && codigo == 200) datos = data;
+        else NSLog(@"PubMed: error en %@ (HTTP %ld) %@", url, (long)codigo, error);
+        dispatch_semaphore_signal(semaforo);
+    }];
+    [tarea resume];
+    dispatch_semaphore_wait(semaforo, DISPATCH_TIME_FOREVER);
+    if (!datos) return nil;
+    id json = [NSJSONSerialization JSONObjectWithData:datos options:0 error:nil];
+    return [json isKindOfClass:[NSDictionary class]] ? json : nil;
+}
+
+// Devuelve el PMID a partir de lo que haya escrito el usuario (PMID, DOI u otro término), o nil si no se encuentra.
+- (NSString *)pmidParaTermino:(NSString *)termino {
+    NSString *limpio = [termino stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (!limpio.length) return nil;
+    if ([limpio rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location == NSNotFound) return limpio;
+
+    NSString *parametros = [NSString stringWithFormat:@"retmax=1&term=%@", [self codificarParaURL:limpio]];
+    NSDictionary *json = [self jsonDesdeURL:[self urlEutils:@"esearch.fcgi" parametros:parametros]];
+    NSArray *ids = json[@"esearchresult"][@"idlist"];
+    if ([ids isKindOfClass:[NSArray class]] && ids.count > 0) return [ids[0] description];
+    return nil;
+}
+
+// Forma la referencia "Autores. Título Revista. Fecha;Volumen(Número):Páginas." a partir del esummary.
+- (NSString *)referenciaParaPMID:(NSString *)pmid {
+    NSString *parametros = [NSString stringWithFormat:@"id=%@", [self codificarParaURL:pmid]];
+    NSDictionary *json = [self jsonDesdeURL:[self urlEutils:@"esummary.fcgi" parametros:parametros]];
+    NSDictionary *articulo = json[@"result"][pmid];
+    if (![articulo isKindOfClass:[NSDictionary class]] || articulo[@"error"]) return nil;
+
+    NSMutableString *referencia = [NSMutableString string];
+
+    // Autores
+    NSMutableArray *nombres = [NSMutableArray array];
+    for (NSDictionary *autor in articulo[@"authors"]) {
+        if ([autor isKindOfClass:[NSDictionary class]] && [autor[@"name"] length]) [nombres addObject:autor[@"name"]];
     }
-    
-    NSMutableString *referenciaFinalString = [NSMutableString string];
+    if (nombres.count) [referencia appendFormat:@"%@. ", [nombres componentsJoinedByString:@", "]];
+    else               [referencia appendFormat:@"%@ ", NSLocalizedString(@"Autor no detectado", nil)];
 
-    // 1) Muestra el estado 
+    // Título
+    NSString *titulo = articulo[@"title"];
+    if ([titulo isKindOfClass:[NSString class]] && titulo.length) [referencia appendFormat:@"%@ ", titulo];
+    else [referencia appendFormat:@"%@ ", NSLocalizedString(@"Titulo no detectado", nil)];
+
+    // Revista, fecha, volumen, número y páginas
+    NSString *revista = articulo[@"source"];
+    if ([revista isKindOfClass:[NSString class]] && revista.length) {
+        [referencia appendFormat:@"%@.", revista];
+        NSString *fecha   = articulo[@"pubdate"];
+        NSString *volumen = articulo[@"volume"];
+        NSString *numero  = articulo[@"issue"];
+        NSString *paginas = articulo[@"pages"];
+        if ([fecha isKindOfClass:[NSString class]] && fecha.length) {
+            [referencia appendFormat:@" %@", fecha];
+            if ([volumen isKindOfClass:[NSString class]] && volumen.length) {
+                [referencia appendFormat:@";%@", volumen];
+                if ([numero isKindOfClass:[NSString class]] && numero.length) [referencia appendFormat:@"(%@)", numero];
+            }
+            if ([paginas isKindOfClass:[NSString class]] && paginas.length) [referencia appendFormat:@":%@", paginas];
+            [referencia appendString:@"."];
+        }
+        [referencia appendString:@" "];
+    } else {
+        [referencia appendFormat:@"%@ ", NSLocalizedString(@"Revista no detectada", nil)];
+    }
+
+    return [referencia stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+}
+
+- (IBAction)importarUnPubMed:(id)sender {
+
+    NSString *termino = lecturaCritica.pubmedID;
+
+    // 1) Muestra el estado
     [SVProgressHUD showWithStatus:NSLocalizedString(@"Descargando", nil) maskType:SVProgressHUDMaskTypeBlack];
-    
+
     // 2) Obtiene una cola concurrente del sistema
     dispatch_queue_t concurrentQueue = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
 
-    // 3) Carga el selector en segundo plano
+    // 3) Descarga en segundo plano
     dispatch_async(concurrentQueue, ^{
 
-        //2
-        NSData *pubMedData = [NSData dataWithContentsOfURL:pubMedURL];
-        TFHpple *tutorialsParser = [TFHpple hppleWithHTMLData:pubMedData];
-        
-        //NSString *dataString = [[NSString alloc] initWithData:pubMedData encoding:NSUTF8StringEncoding];
-        //NSLog(@"NSDATA %@", dataString);
-        //3.         //4.
-    
-        //5
-        NSString *autoresXpathQueryString = @"//div[@class='auths']";
-        NSArray *autoresArray = [tutorialsParser searchWithXPathQuery:autoresXpathQueryString];
-        if (autoresArray.count > 0) {
-            TFHppleElement *autoresElemento = [autoresArray objectAtIndex:0];
-            [referenciaFinalString appendFormat:@"%@. ", [[[autoresElemento firstChild] firstChild] content]];
-            //NSLog(@"autores %@", autoresElemento);
-            //NSLog(@"autores %@", [[[autoresElemento firstChild] firstChild] content]);
+        NSString *pmid = [self pmidParaTermino:termino];
+        NSString *referenciaFinalString = pmid ? [self referenciaParaPMID:pmid] : nil;
 
-        } else {
-            [referenciaFinalString appendFormat:@"%@ ", NSLocalizedString(@"Autor no detectado", nil)];
-
-        }
-
-        //6.
-        NSString *tituloXpathQueryString = @"//div[@class='a']/h2";
-        NSArray *tituloArray = [tutorialsParser searchWithXPathQuery:tituloXpathQueryString];
-        if(tituloArray.count > 0) {
-            TFHppleElement *tituloElemento = [tituloArray objectAtIndex:0];
-            [referenciaFinalString appendFormat:@"%@ ", [[tituloElemento firstChild] content]];
-
-        } else {
-            [referenciaFinalString appendFormat:@"%@ ", NSLocalizedString(@"Titulo no detectado", nil)];
-
-        }
-    
-        //6.
-        NSString *referenciaXpathQueryString = @"//p[@class='j']";
-        NSArray *referenciaArray = [tutorialsParser searchWithXPathQuery:referenciaXpathQueryString];
-        if (referenciaArray.count > 0) {
-            TFHppleElement *referenciaElemento = [referenciaArray objectAtIndex:0];
-            [referenciaFinalString appendFormat:@"%@ ", [[referenciaElemento firstChild] content]];
-
-        } else {
-            [referenciaFinalString appendFormat:@"%@ ", NSLocalizedString(@"Revista no detectada", nil)];
-
-        }
-        
         // 4) Presenta el resultado en el hilo principal
         dispatch_async(dispatch_get_main_queue(), ^{
 
+            if (!referenciaFinalString.length) {
+                [SVProgressHUD showErrorWithStatus:NSLocalizedString(@"No se encontró el artículo en PubMed", nil)];
+                return;
+            }
+
             [self.tableView beginUpdates];
-            
+
             rowImportacion = FALSE;
-            
+
             lecturaCritica.revista = referenciaFinalString;
             celdaActiva = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:0]];
             UITextView *eltextView = (UITextView *)[celdaActiva viewWithTag:101];
             eltextView.text = lecturaCritica.revista;
             [self textViewDidChange:eltextView];
-            
+
             [self.tableView reloadRowsAtIndexPaths:[NSArray arrayWithObject:[NSIndexPath indexPathForRow:1 inSection:0]] withRowAnimation:UITableViewRowAnimationNone];
             [self.tableView deleteRowsAtIndexPaths:[NSArray arrayWithObject:[NSIndexPath indexPathForRow:2 inSection:0]] withRowAnimation:UITableViewRowAnimationAutomatic];
-            
+
             [self.tableView endUpdates];
 
             [SVProgressHUD dismiss];
 
         });
-    
+
     });
-    
+
     //Hacer 2 cosas: desplegar_recoger la row 2 de la seccion 0 + invertir el triangulito de la row 1.
     //Para cada una de esa acciones aisladas no hace falta el bloque de beginUpdates ... endUpdates. Pero para hacerlo conjuntamente sí, de lo contrario la celda se desplaa hacia arriba por delante de la suerior ...
     //Meto en el mismo bloque: los cambios de texto, tirángulo y desplazamiento hacia abajo de la tabla para que las celdas superiores estén formadas cuando les llegue la orden de cambiar el texto. Empiezo por esto último para evitar el problema de enviar mensajes a textview/celdas que aún no se hayan formado.

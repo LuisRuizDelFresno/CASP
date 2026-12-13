@@ -25,38 +25,33 @@
     if (![[defaults stringForKey:@"nombre_preferences"] length])     [self registerDefaultsFromSettingsBundles];
     if (![[defaults stringForKey:@"correo_preferences"] length])     [self registerDefaultsFromSettingsBundles];
     
-    UITabBarController *tabBarController = (UITabBarController *)self.window.rootViewController;
-    UINavigationController *navigationController = [[tabBarController viewControllers] objectAtIndex:0];
-    
-    MenuLCViewController *menuLCVC = [[navigationController viewControllers] objectAtIndex:0];
-    menuLCVC.managedObjectContext = self.managedObjectContext;
-    
-    NSURL *url = (NSURL *)[launchOptions valueForKey:UIApplicationLaunchOptionsURLKey];
-    if (url != nil && [url isFileURL]) {
-        NSLog(@"Pasa por %s AHORA SIN EFECTO SOBRE IMPORTACIÓN", __FUNCTION__);
-        //[menuLCVC handleOpenURL:url];
-    }
-    
-    if ([[defaults stringForKey:@"nombre_preferences"] isEqualToString:NSLocalizedString(@"No especificado", nil)]) {
-        UIAlertView *alert = [[UIAlertView alloc] initWithTitle:NSLocalizedString(@"Recomendacion", nil)
-                                                        message:NSLocalizedString(@"MensajeRecomendacion", nil)
-                                                       delegate:nil
-                                              cancelButtonTitle:NSLocalizedString(@"Vale", nil)
-                                              otherButtonTitles:nil, nil];
-        
-        [alert show];
-        
-    }
+    //La ventana y el resto de la preparación de la interfaz se hacen ahora en el SceneDelegate (configurarInterfazDeVentana:).
     
     return YES;
 }
 
--(BOOL) application:(UIApplication *)application openURL:(NSURL *)url sourceApplication:(nullable NSString *)sourceApplication annotation:(nonnull id)annotation{
+#pragma mark - Interfaz e importación (llamados desde el SceneDelegate)
+
+- (void)configurarInterfazDeVentana:(UIWindow *)window {
+    
+    self.window = window;   //Se mantiene para el código que use la ventana del AppDelegate
+    
+    UITabBarController *tabBarController = (UITabBarController *)window.rootViewController;
+    
     //Las imágenes del TabBar en teoría no hace falta cargarlas aquí se debería poder hacer en Storyboard, pero da un warning de CUICatalog: Invalid asset name supplied: que desaparece cargándolas aquí
-    UITabBarController *tabBarController = (UITabBarController *)self.window.rootViewController;
     ((UITabBarItem *)tabBarController.tabBar.items[0]).selectedImage = [UIImage imageNamed:@"123"];
     ((UITabBarItem *)tabBarController.tabBar.items[1]).selectedImage = [UIImage imageNamed:@"AZ"];
     ((UITabBarItem *)tabBarController.tabBar.items[2]).selectedImage = [UIImage imageNamed:@"calculadora"];
+    
+    UINavigationController *navigationController = [[tabBarController viewControllers] objectAtIndex:0];
+    MenuLCViewController *menuLCVC = [[navigationController viewControllers] objectAtIndex:0];
+    menuLCVC.managedObjectContext = self.managedObjectContext;
+    
+}
+
+- (void)importarArchivoDesdeURL:(NSURL *)url {
+    
+    UITabBarController *tabBarController = (UITabBarController *)self.window.rootViewController;
     UINavigationController *navControllerDeInteres = [tabBarController.viewControllers objectAtIndex:0];
     MenuLCViewController *menuLCVC = (MenuLCViewController *) [navControllerDeInteres.viewControllers objectAtIndex:0];
     if (url != nil && [url isFileURL]) {
@@ -90,8 +85,6 @@
     }
     
 
-    return YES;
-    
 }
 
 - (void)applicationWillResignActive:(UIApplication *)application
@@ -254,6 +247,59 @@
 // Returns the URL to the application's Documents directory.
 - (NSURL *)applicationDocumentsDirectory {
     return [[[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask] lastObject];
+}
+
+@end
+
+#pragma mark - SceneDelegate
+
+@implementation SceneDelegate {
+    BOOL recomendacionMostrada;
+}
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
+    
+    //El storyboard Main_iPhone (declarado en CASP-Info.plist) ya ha creado self.window con su controlador inicial.
+    AppDelegate *appDelegate = (AppDelegate *)[[UIApplication sharedApplication] delegate];
+    [appDelegate configurarInterfazDeVentana:self.window];
+    
+    //Si la app se abre con un archivo (por ejemplo una lectura exportada), lo importa.
+    UIOpenURLContext *contexto = connectionOptions.URLContexts.anyObject;
+    if (contexto.URL) [appDelegate importarArchivoDesdeURL:contexto.URL];
+    
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts {
+    
+    UIOpenURLContext *contexto = URLContexts.anyObject;
+    if (contexto.URL) [(AppDelegate *)[[UIApplication sharedApplication] delegate] importarArchivoDesdeURL:contexto.URL];
+    
+}
+
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    
+    //Recomendación de poner el nombre del revisor en Ajustes, una vez por arranque (antes se mostraba en didFinishLaunching con UIAlertView).
+    if (recomendacionMostrada) return;
+    recomendacionMostrada = YES;
+    
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if ([[defaults stringForKey:@"nombre_preferences"] isEqualToString:NSLocalizedString(@"No especificado", nil)]) {
+        UIAlertController *alerta = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Recomendacion", nil)
+                                                                        message:NSLocalizedString(@"MensajeRecomendacion", nil)
+                                                                 preferredStyle:UIAlertControllerStyleAlert];
+        [alerta addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Vale", nil) style:UIAlertActionStyleCancel handler:nil]];
+        UIViewController *presentador = self.window.rootViewController;
+        while (presentador.presentedViewController) presentador = presentador.presentedViewController;
+        [presentador presentViewController:alerta animated:YES completion:nil];
+    }
+    
+}
+
+- (void)sceneDidEnterBackground:(UIScene *)scene {
+    
+    //Con escenas, applicationDidEnterBackground: ya no se llama: se guarda aquí.
+    [(AppDelegate *)[[UIApplication sharedApplication] delegate] saveContext];
+    
 }
 
 @end

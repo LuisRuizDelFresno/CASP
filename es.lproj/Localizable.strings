@@ -133,6 +133,7 @@
 "Autor no detectado"   = "Autor no detectado";
 "Titulo no detectado" = "Título no detectado";
 "Revista no detectada" = "Revista no detectada";
+"No se encontró el artículo en PubMed" = "No se encontró el artículo en PubMed";
 
 "TituloPubMedAlertView" = "Para importar la cita desde PubMed: introduzca la PubMedID y pulse PubMed.";
 "Desde PubMed"      = "PubMed";

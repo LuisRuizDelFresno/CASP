@@ -15,16 +15,17 @@
 //
 
 #import <UIKit/UIKit.h>
+@import WebKit;
 
-@interface GlosarioDetalleViewController : UIViewController <UIWebViewDelegate> {
+@interface GlosarioDetalleViewController : UIViewController <WKNavigationDelegate> {
     
     NSString *terminoDetalle;
     NSString *definicionDetalle;
-    UIWebView *sinCelda;
+    WKWebView *sinCelda;
 }
 
 @property (nonatomic, strong) NSString *terminoDetalle;
 @property (nonatomic, strong) NSString *definicionDetalle;
-@property (nonatomic, strong) IBOutlet UIWebView *sinCelda;
+@property (nonatomic, strong) WKWebView *sinCelda;     // Se crea en viewDidLoad (antes era un UIWebView del storyboard)
 
 @end

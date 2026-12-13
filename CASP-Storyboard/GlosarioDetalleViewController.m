@@ -39,7 +39,6 @@
     self = [super initWithNibName:nibNameOrNil bundle:nibBundleOrNil];
     if (self) {
         // Custom initialization
-        sinCelda.delegate = self;
     }
     return self;
 }
@@ -53,13 +52,12 @@
 
 #pragma mark WebView Delegate
 
--(BOOL)webView:(UIWebView *)webView shouldStartLoadWithRequest:(NSURLRequest *)request navigationType:(UIWebViewNavigationType)navigationType{
+// WKWebView sustituye a UIWebView (retirado por Apple). Los enlaces especiales del glosario abren las calculadoras.
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     
-    if ( navigationType == UIWebViewNavigationTypeLinkClicked ) {
+    if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
         
-        NSURL *url = request.URL;
-        NSString *urlString = url.absoluteString;
-        NSString *ultimoComponente = [urlString lastPathComponent];
+        NSString *ultimoComponente = [navigationAction.request.URL.absoluteString lastPathComponent];
         
         //Check if special link
         if ([ultimoComponente isEqualToString:@"NNTCalc"]) {
@@ -72,11 +70,12 @@
 
         }
         
-        return NO;
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
         
     }
     
-    return YES;
+    decisionHandler(WKNavigationActionPolicyAllow);
     
 }
 
@@ -86,6 +85,19 @@
     [super viewDidLoad];
     // Do any additional setup after loading the view from its nib.
     self.title = terminoDetalle;
+    
+    //Crea el WKWebView con los mismos márgenes que tenía el UIWebView del storyboard.
+    sinCelda = [[WKWebView alloc] initWithFrame:CGRectZero configuration:[[WKWebViewConfiguration alloc] init]];
+    sinCelda.translatesAutoresizingMaskIntoConstraints = NO;
+    sinCelda.backgroundColor = [UIColor whiteColor];
+    sinCelda.navigationDelegate = self;
+    [self.view addSubview:sinCelda];
+    [NSLayoutConstraint activateConstraints:@[
+        [sinCelda.leadingAnchor  constraintEqualToAnchor:self.view.leadingAnchor  constant:10.0],
+        [sinCelda.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-10.0],
+        [sinCelda.topAnchor      constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [sinCelda.bottomAnchor   constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
     
     NSString *imagePath = [[NSBundle mainBundle] resourcePath]; //Se encuentra la imagen tanto al listar resourcePath como bundlePath
     NSURL *imagenURL = [NSURL fileURLWithPath:imagePath];
@@ -115,7 +127,9 @@
     
     //[sinCelda setScalesPageToFit:YES];
     
-    [sinCelda loadHTMLString:definicionDetalle baseURL:imagenURL];
+    //WKWebView, a diferencia de UIWebView, pinta a 980 px de ancho si el HTML no trae viewport: se lo añadimos para que el texto se vea a tamaño normal.
+    NSString *htmlConViewport = [@"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" stringByAppendingString:definicionDetalle ?: @""];
+    [sinCelda loadHTMLString:htmlConViewport baseURL:imagenURL];
     
 }
 
