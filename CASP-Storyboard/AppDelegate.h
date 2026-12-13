@@ -20,6 +20,21 @@
 - (void)saveContext;
 - (NSURL *)applicationDocumentsDirectory;
 
+// Preparan la interfaz cuando la escena ya tiene su ventana, y procesan un archivo abierto desde otra app.
+- (void)configurarInterfazDeVentana:(UIWindow *)window;
+- (void)importarArchivoDesdeURL:(NSURL *)url;
+
+@end
+
+/*
+ Ciclo de vida UIScene (obligatorio en iOS recientes: sin él la app se para al arrancar).
+ La escena se declara en CASP-Info.plist (UIApplicationSceneManifest) con el storyboard Main_iPhone,
+ que crea la ventana. El SceneDelegate está en AppDelegate.m para no tener que añadir ficheros nuevos al proyecto.
+ */
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
+
+@property (strong, nonatomic) UIWindow *window;
+
 @end
 
 /*
