@@ -865,8 +865,9 @@
     
     [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancelar", nil) style:UIAlertActionStyleCancel handler:nil]];
     
-    //En iPad el menú sale como globo: se ancla a la barra de pestañas, como antes.
-    UIView *anclaje = self.tabBarController.tabBar ?: self.view;
+    //Desde iOS 26 el menú puede salir como globo junto a lo que se ha tocado: se ancla a la celda de "Pulse aquí ...".
+    UITableViewCell *celda = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
+    UIView *anclaje = celda ?: self.view;
     menu.popoverPresentationController.sourceView = anclaje;
     menu.popoverPresentationController.sourceRect = anclaje.bounds;
     [self presentViewController:menu animated:YES completion:nil];
@@ -1173,10 +1174,14 @@
     }]];
     [menu addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancelar", nil) style:UIAlertActionStyleCancel handler:nil]];
     
-    //En iPad el menú sale como globo: se ancla a la barra de pestañas, como antes.
-    UIView *anclaje = self.tabBarController.tabBar ?: self.view;
-    menu.popoverPresentationController.sourceView = anclaje;
-    menu.popoverPresentationController.sourceRect = anclaje.bounds;
+    //Desde iOS 26 el menú puede salir como globo junto a lo que se ha tocado: se ancla al botón de acciones.
+    UIBarButtonItem *botonAcciones = self.navigationItem.rightBarButtonItems.lastObject;
+    if (botonAcciones) {
+        menu.popoverPresentationController.barButtonItem = botonAcciones;
+    } else {
+        menu.popoverPresentationController.sourceView = self.view;
+        menu.popoverPresentationController.sourceRect = self.view.bounds;
+    }
     [self presentViewController:menu animated:YES completion:nil];
     
 }
