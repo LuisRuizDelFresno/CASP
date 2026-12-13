@@ -159,6 +159,7 @@
 "Autor no detectado"   = "No Author detected";
 "Titulo no detectado" = "No Title detected";
 "Revista no detectada" = "No Journal detected";
+"No se encontró el artículo en PubMed" = "Article not found in PubMed";
 
 "TituloPubMedAlertView" = "To import a reference from PubMed: input PubMedID and choose PubMed.";
 "Desde PubMed"      = "PubMed";
